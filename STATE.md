@@ -86,3 +86,19 @@
 - `npm run build`: passed (`next build --webpack`, routes `/`, `/api/gemini/validate`, `/api/tutor/start`, `/api/tutor/submit`).
 - Browser verification (Playwright headless Chrome against `next start -p 3099`): passed with 0 console errors and 0 page errors (onboarding, credential mode selection, visible Binary Search exercise, live `/api/tutor/submit`, `Show solution` worked trace & `Getting Started` summary, `Start New Run` reset).
 - Missing asset: `public/nomi-tutor.png` was absent (Git LFS pointer in archive); replaced with a graceful `BrandMark` sun-panel fallback without altering the layout.
+
+# Post-competition remediation (thinkstep-enhanced) — 2026-12-05
+
+Isolated copy of commit `0ac55fe80d9c64f94300dba7488f53919c2d86cf` with `origin` removed to preserve the submitted competition repository untouched.
+
+**Implemented remediations:**
+- `AUD-02` & evidence summaries: Fixed `unsafeText()` active-only trace-value check, allowed iteration-1 references in active hints while keeping final-answer/boundary-assignment guards strict, replaced brittle `and`-ban in `nextStep` with multi-step/list detection, normalized whitespace in quote matching, added `GuidanceFallbackReason` diagnostics in `lib/ai/guide.ts`, enriched `lib/ai/guidance-prompt.ts` (`thinkstep-guidance-v2`), and grounded `lib/tutoring/summary.ts` fallback explanations in verified learner quotes and gaps.
+- `AUD-04` & React lint fixes: Added conditional `inert` + focus restoration + `Escape` close on the mobile conversation drawer and synchronous `submittingRef` duplicate-submission guard in `components/lesson/LessonWorkspace.tsx`; resolved all 3 pre-existing `react-hooks/set-state-in-effect` ESLint errors in `LessonWorkspace.tsx` and `Whiteboard.tsx`.
+- `AUD-03`, `AUD-05`, `AUD-06`: Evaluated `protobufjs@7.6.6` `postinstall.js` (benign versionScheme stderr check, `allowScripts` omitted); retained `BrandMark` fallback for missing `public/nomi-tutor.png`; added `Sec-Fetch-Site` check in `lib/server/http.ts` and `runId`/`turnVersion` integrity in `lib/server/run-token.ts` while documenting stateless replay limitation honestly.
+
+**Verification in `thinkstep-enhanced` (Node v24.22.3):**
+- `npm run lint`: passed (0 errors, 0 warnings).
+- `npm run typecheck`: passed.
+- `CI=true npm run test:coverage`: 10 test files, 139/139 tests passed (`93.08%` stmts, `86.39%` branches, `98.75%` funcs, `95.78%` lines).
+- `npm run build`: passed (`next build --webpack`).
+- Live smoke & Playwright (`http://localhost:3098`): `correct` and `contextual_hint` returned `guidance: "gemini", fallback: false`; live Scenario 2 returned AI hint (`11.1 s`) and evidence-quoting `Developing` summary (`9.1 s`); mobile drawer `inert` and `390×844` / `768×1024` / `1440×900` zero-overflow verified with 0 page errors.

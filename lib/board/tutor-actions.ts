@@ -1,7 +1,7 @@
 import { sanitizeBoardActions, type BoardAction } from './types'
 import type { Misconception, TutoringAction } from '../tutoring/types'
 
-const hintNotes: Record<Misconception, BoardAction> = {
+const hintLevel1Notes: Record<Misconception, BoardAction> = {
   incorrect_midpoint: {
     type: 'writeEquation',
     text: 'mid = floor((low + high) / 2)',
@@ -57,6 +57,63 @@ const hintNotes: Record<Misconception, BoardAction> = {
   },
 }
 
+const hintLevel2Notes: Record<Misconception, BoardAction> = {
+  incorrect_midpoint: {
+    type: 'writeNote',
+    text: 'Average current low and high indices',
+    anchor: 'bottom-center',
+    color: 'blue',
+  },
+  index_value_confusion: {
+    type: 'writeNote',
+    text: 'Mid is a box index; compare its value',
+    anchor: 'bottom-center',
+    color: 'blue',
+  },
+  comparison_direction: {
+    type: 'writeNote',
+    text: 'Sorted ascending: larger values sit right',
+    anchor: 'bottom-center',
+    color: 'blue',
+  },
+  boundary_update: {
+    type: 'writeNote',
+    text: 'Exclude mid itself: low=mid+1 or high=mid-1',
+    anchor: 'bottom-center',
+    color: 'blue',
+  },
+  half_not_discarded: {
+    type: 'writeNote',
+    text: 'Keep only the side that can still hold 31',
+    anchor: 'bottom-center',
+    color: 'blue',
+  },
+  termination_condition: {
+    type: 'writeNote',
+    text: 'Stop only when array[mid] === 31',
+    anchor: 'bottom-center',
+    color: 'blue',
+  },
+  inspection_count: {
+    type: 'writeNote',
+    text: 'Count 1 inspection per middle comparison',
+    anchor: 'bottom-center',
+    color: 'blue',
+  },
+  insufficient_reasoning: {
+    type: 'writeNote',
+    text: 'Show every step until 31 is found',
+    anchor: 'bottom-center',
+    color: 'blue',
+  },
+  unknown: {
+    type: 'writeNote',
+    text: 'Show low, high, mid, value and update',
+    anchor: 'bottom-center',
+    color: 'blue',
+  },
+}
+
 export function boardActionsForReply(
   action: TutoringAction,
   workedSolutionAuthorized: boolean,
@@ -84,7 +141,10 @@ export function boardActionsForReply(
   }
 
   if (action.kind === 'hint') {
-    return sanitizeBoardActions([hintNotes[action.gap ?? 'unknown']])
+    const note = action.level === 2
+      ? hintLevel2Notes[action.gap ?? 'unknown']
+      : hintLevel1Notes[action.gap ?? 'unknown']
+    return sanitizeBoardActions([note])
   }
 
   if (action.kind === 'clarify') {

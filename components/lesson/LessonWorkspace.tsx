@@ -122,6 +122,7 @@ export default function LessonWorkspace({
   const [replaySignal, setReplaySignal] = useState(0)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [transcriptOpen, setTranscriptOpen] = useState(false)
+  const [isDesktop, setIsDesktop] = useState(true)
 
   const recognitionRef = useRef<NomiSpeechRecognition | null>(null)
   const threadRef = useRef<HTMLDivElement>(null)
@@ -130,6 +131,9 @@ export default function LessonWorkspace({
   const messageIdRef = useRef(2)
   const settingsTriggerRef = useRef<HTMLButtonElement>(null)
   const settingsDialogRef = useRef<HTMLElement>(null)
+  const conversationTriggerRef = useRef<HTMLButtonElement>(null)
+  const closeConversationRef = useRef<HTMLButtonElement>(null)
+  const submittingRef = useRef(false)
 
   const ended = projection?.status === 'completed'
   const submissionCount = projection?.submissionCount ?? 0
@@ -142,6 +146,28 @@ export default function LessonWorkspace({
       behavior: 'smooth',
     })
   }, [messages, summary, workedSolution, requestError])
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)")
+    const sync = () => setIsDesktop(mq.matches)
+    sync()
+    mq.addEventListener("change", sync)
+    return () => mq.removeEventListener("change", sync)
+  }, [])
+
+  useEffect(() => {
+    if (isDesktop || !transcriptOpen) return
+    closeConversationRef.current?.focus()
+    const trigger = conversationTriggerRef.current
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setTranscriptOpen(false)
+    }
+    window.addEventListener("keydown", onKey)
+    return () => {
+      window.removeEventListener("keydown", onKey)
+      trigger?.focus()
+    }
+  }, [isDesktop, transcriptOpen])
 
   useEffect(() => {
     if (!settingsOpen) return
@@ -219,6 +245,7 @@ export default function LessonWorkspace({
       const generation = runGenerationRef.current
 
       setIsStarting(true)
+      submittingRef.current = false
       setIsLoading(false)
       setRequestError(null)
       setToken(null)
@@ -273,19 +300,59 @@ export default function LessonWorkspace({
   )
 
   useEffect(() => {
-    void initializeRun(true)
+    const controller = new AbortController()
+    activeRequestRef.current = controller
+    const generation = ++runGenerationRef.current
+
+    void fetch("/api/tutor/start", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        const data = (await response.json()) as StartResponse & {
+          error?: { code?: string; message?: string; retryable?: boolean }
+        }
+        if (generation !== runGenerationRef.current) return
+        if (!response.ok || !data.token || !data.response) {
+          setRequestError({
+            code: data.error?.code ?? "start_failed",
+            message: data.error?.message ?? "Could not start a new tutoring run. Please try again.",
+            retryable: data.error?.retryable ?? true,
+          })
+          return
+        }
+        setToken(data.token)
+        setProjection(data.response)
+        if (data.exercise) setVisibleExercise(data.exercise)
+        speak(initialMessage.text)
+      })
+      .catch((error) => {
+        if (error instanceof DOMException && error.name === "AbortError") return
+        if (generation !== runGenerationRef.current) return
+        setRequestError({
+          code: "network_unavailable",
+          message: "Could not reach the tutoring server to start this run.",
+          retryable: true,
+        })
+      })
+      .finally(() => {
+        if (generation === runGenerationRef.current) setIsStarting(false)
+      })
+
     return () => {
       runGenerationRef.current += 1
-      activeRequestRef.current?.abort()
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      controller.abort()
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
         window.speechSynthesis.cancel()
       }
     }
-  }, [initializeRun])
+  }, [speak])
 
   const submit = useCallback(
     async (text: string, showSolution = false) => {
-      if (isStarting || isLoading || isTutorDrawing || ended || !token) return
+      if (submittingRef.current || isStarting || isLoading || isTutorDrawing || ended || !token) return
 
       const generation = runGenerationRef.current
       if (!showSolution && text.length > MAX_SUBMISSION_LENGTH) {
@@ -308,6 +375,7 @@ export default function LessonWorkspace({
 
       setRequestError(null)
       setMessages((current) => [...current, learnerMessage])
+      submittingRef.current = true
       setIsLoading(true)
 
       const controller = new AbortController()
@@ -386,6 +454,7 @@ export default function LessonWorkspace({
           retryable: true,
         })
       } finally {
+        submittingRef.current = false
         if (generation === runGenerationRef.current) {
           setIsLoading(false)
         }
@@ -607,7 +676,10 @@ export default function LessonWorkspace({
                   Replay Nomi’s ink
                 </button>
                 <button
+                  ref={conversationTriggerRef}
                   type="button"
+                  aria-expanded={transcriptOpen}
+                  aria-controls="conversation-panel"
                   onClick={() => setTranscriptOpen(true)}
                   className="rounded-full border border-white/10 px-3 py-2 text-[10px] font-semibold text-white/55 lg:hidden"
                 >
@@ -616,6 +688,7 @@ export default function LessonWorkspace({
               </div>
             </div>
             <Whiteboard
+              key={resetSignal}
               actions={boardActions}
               resetSignal={resetSignal}
               replaySignal={replaySignal}
@@ -624,6 +697,9 @@ export default function LessonWorkspace({
           </section>
 
           <section
+            id="conversation-panel"
+            aria-label="Conversation"
+            inert={!isDesktop && !transcriptOpen}
             className={`fixed inset-x-2 bottom-2 z-30 flex max-h-[78dvh] flex-col overflow-hidden rounded-[26px] border border-white/10 bg-[#1b1c19] shadow-2xl transition-transform duration-300 lg:static lg:z-auto lg:max-h-none lg:rounded-none lg:border-0 lg:shadow-none ${
               transcriptOpen ? 'translate-y-0' : 'translate-y-[110%] lg:translate-y-0'
             }`}
@@ -644,6 +720,7 @@ export default function LessonWorkspace({
                 </p>
               </div>
               <button
+                ref={closeConversationRef}
                 type="button"
                 onClick={() => setTranscriptOpen(false)}
                 className="rounded-full px-3 py-2 text-[10px] font-semibold text-white/48 lg:hidden"

@@ -10,6 +10,10 @@ export function errorResponse(error: unknown) {
 export async function readJson(request: Request): Promise<unknown> {
   const origin = request.headers.get("origin");
   if (origin && origin !== new URL(request.url).origin) throw new TutorError("origin_rejected", 403, false, "Use this application's own origin.");
+  const fetchSite = request.headers.get("sec-fetch-site");
+  if (fetchSite && !["same-origin", "none"].includes(fetchSite.toLowerCase())) {
+    throw new TutorError("origin_rejected", 403, false, "Use this application's own origin.");
+  }
   if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json"))
     throw new TutorError("content_type", 415, false, "Send application/json.");
   if (Number(request.headers.get("content-length")) > MAX_BODY_BYTES) throw new TutorError("too_large", 413, false, "Request body is too large.");

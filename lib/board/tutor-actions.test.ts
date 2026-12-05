@@ -55,3 +55,13 @@ describe('authorized board actions', () => {
     })
   })
 })
+
+  it('differentiates Level 1 and Level 2 board cues without leaking protected trace', () => {
+    const l1 = boardActionsForReply({ kind: 'hint', level: 1, gap: 'boundary_update' }, false)
+    const l2 = boardActionsForReply({ kind: 'hint', level: 2, gap: 'boundary_update' }, false)
+    expect(l1).not.toEqual(l2)
+    const combined = JSON.stringify([l1, l2])
+    expect(combined).not.toContain('Index 5')
+    expect(combined).not.toContain('3 inspected')
+    expect(combined).not.toContain('mid 4')
+  })

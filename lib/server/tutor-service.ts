@@ -5,7 +5,7 @@ import { guide } from "../ai/guide";
 import { ProviderError } from "../ai/provider";
 import { exercise } from "../tutoring/exercise";
 import { createRun, evaluateTransition } from "../tutoring/policy";
-import { boundedSubmissionSchema, MAX_TOKEN_LENGTH, openRun, RUN_TTL_MS, sealRun, TokenError } from "./run-token";
+import { boundedSubmissionSchema, MAX_TOKEN_LENGTH, newRunId, openRun, RUN_TTL_MS, sealRun, TokenError } from "./run-token";
 
 export const submitRequestSchema = z.strictObject({ token: z.string().min(1).max(MAX_TOKEN_LENGTH), submission: boundedSubmissionSchema });
 export class TutorError extends Error {
@@ -14,14 +14,14 @@ export class TutorError extends Error {
 export function startRun() {
   const run = createRun();
   const now = Date.now();
-  return { token: sealRun(run, now), expiresAt: now + RUN_TTL_MS, exercise,
+  return { token: sealRun(run, now, newRunId()), expiresAt: now + RUN_TTL_MS, exercise,
     response: { status: "active" as const, submissionCount: 0, hintsUsed: 0,
       clarificationUsed: false, remainingSubmissions: 3, remainingHints: 2,
       workedSolutionAuthorized: false, summaryRequired: false } };
 }
 export async function submitRun(input: unknown, personalKey?: string) {
   const { token, submission } = submitRequestSchema.parse(input);
-  const { run, issuedAt, expiresAt } = openRun(token);
+  const { run, runId, issuedAt, expiresAt } = openRun(token);
   if (run.status === "completed") throw new TutorError("run_completed", 409, false, "This run has ended. Start a new run.");
   if (submission.kind === "message" && [personalKey, process.env.GEMINI_API_KEY, process.env.RUN_STATE_SECRET]
     .some(secret => secret && submission.text.includes(secret)))
@@ -30,10 +30,13 @@ export async function submitRun(input: unknown, personalKey?: string) {
   const assessment = needsAssessment && submission.kind === "message" ? await assess(run, submission.text, personalKey) : undefined;
   const transition = evaluateTransition(run, submission, assessment);
   const guidance = await guide(transition, personalKey);
-  return { token: sealRun(transition.run, issuedAt), expiresAt,
+  return { token: sealRun(transition.run, issuedAt, runId), expiresAt,
     response: guidance.response, guidance: guidance.guidance,
-    source: { assessment: needsAssessment ? "gemini" as const : "rule_based" as const,
-      guidance: guidance.source, fallback: guidance.fallback } };
+    source: {
+      assessment: needsAssessment ? "gemini" as const : "rule_based" as const,
+      guidance: guidance.source,
+      fallback: guidance.fallback,
+    } };
 }
 export function publicError(error: unknown): TutorError {
   if (error instanceof TutorError) return error;

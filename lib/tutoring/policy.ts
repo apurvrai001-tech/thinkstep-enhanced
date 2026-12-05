@@ -33,7 +33,7 @@ function complete(run: RunState, reason: TerminationReason): Transition {
   const gap = latestAssessment ? earliestGap(latestAssessment)?.kind ?? null : null;
   const label = reason !== "correct" ? "Getting Started"
     : run.hintsUsed ? "Developing" : "Demonstrated Understanding";
-  const summary = makeSummary(label, reason, gap, run.hintsUsed);
+  const summary = makeSummary(label, reason, gap, run.hintsUsed, run.turns);
   const completed = { ...run, status: "completed", reason, summary } as const;
   if (reason === "correct") return result(completed, { kind: "summary", summary });
   return result(completed, { kind: "worked_solution", redirectFirst: reason === "final_invalid",

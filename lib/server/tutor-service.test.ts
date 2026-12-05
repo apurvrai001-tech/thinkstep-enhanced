@@ -202,3 +202,18 @@ describe("API boundaries", () => {
     expect((await response.json()).error).toMatchObject({ code: "configuration", attemptConsumed: false });
   });
 });
+
+describe("additional request and token hardening", () => {
+  it("rejects cross-site Sec-Fetch-Site requests", async () => {
+    const response = await startRoute(request("start", {}, { "sec-fetch-site": "cross-site" }));
+    expect(response.status).toBe(403);
+  });
+
+  it("preserves anonymous runId across submissions while generating distinct runIds per run", async () => {
+    const s1 = startRun();
+    const s2 = startRun();
+    expect(openRun(s1.token).runId).not.toBe(openRun(s2.token).runId);
+    const next = await submitRun({ token: s1.token, submission: event("") });
+    expect(openRun(next.token).runId).toBe(openRun(s1.token).runId);
+  });
+});

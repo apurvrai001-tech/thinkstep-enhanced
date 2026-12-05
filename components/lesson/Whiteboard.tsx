@@ -219,8 +219,17 @@ export default function Whiteboard({
       }
     })
 
+    const latestAnchorAction = new Map<string, number>()
+    renderedActions.forEach((action, index) => {
+      if (index <= lastClearIndex) return
+      if (action.type === "writeNote" || action.type === "writeEquation") {
+        latestAnchorAction.set(action.anchor, index)
+      }
+    })
+
     renderedActions.forEach((action, actionIndex) => {
       if (actionIndex <= lastClearIndex) return
+      if ((action.type === "writeNote" || action.type === "writeEquation") && latestAnchorAction.get(action.anchor) !== actionIndex) return
       const isActive = actionIndex === visibleActionCount.current
       const rawProgress =
         actionIndex < visibleActionCount.current ? 1 : activeActionProgress.current
@@ -448,29 +457,31 @@ export default function Whiteboard({
       previousActionCount.current = actions.length
       visibleActionCount.current = actions.length
       activeActionProgress.current = 0
-      setIsDrawing(false)
       drawTutorLayer()
-      return
+      const frame = window.requestAnimationFrame(() => setIsDrawing(false))
+      return () => window.cancelAnimationFrame(frame)
     }
 
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       previousActionCount.current = actions.length
       visibleActionCount.current = actions.length
       activeActionProgress.current = 0
-      setIsDrawing(false)
       drawTutorLayer()
-      return
+      const frame = window.requestAnimationFrame(() => setIsDrawing(false))
+      return () => window.cancelAnimationFrame(frame)
     }
 
     let actionIndex = previous
     let startedAt: number | null = null
     visibleActionCount.current = previous
     activeActionProgress.current = 0
-    setIsDrawing(true)
     drawTutorLayer()
 
     const animate = (timestamp: number) => {
-      if (startedAt === null) startedAt = timestamp
+      if (startedAt === null) {
+        startedAt = timestamp
+        setIsDrawing(true)
+      }
       const duration = getActionDuration(actions[actionIndex])
       const progress = Math.max(0, Math.min(1, (timestamp - startedAt) / duration))
       activeActionProgress.current = progress
@@ -514,8 +525,6 @@ export default function Whiteboard({
   }, [drawTutorLayer, redrawInk])
 
   useEffect(() => {
-    setStrokes([])
-    setRedoStack([])
     strokesRef.current = []
     redrawInk([])
   }, [redrawInk, resetSignal])
