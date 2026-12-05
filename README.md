@@ -45,7 +45,8 @@ Configure `GEMINI_API_KEY`, `GEMINI_MODEL`, and a 32-byte hex `RUN_STATE_SECRET`
 
 ## Testing and verification
 Run `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:coverage`, and `npm run build`.
-- **Automated tests:** 10 test files, 139/139 tests passing (`93.08%` statements, `86.39%` branches, `98.75%` functions, `95.78%` lines).
+- **Hosted GitHub Actions & clean install:** All 7 workflow steps (`npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm audit --audit-level=high`, Gitleaks) passed on a fresh runner.
+- **Automated tests:** 10 test files, 139/139 tests passing (`93.08%` statements, `86.39%` branches, `98.75%` functions, `95.78%` lines). (`npm audit --audit-level=high`: 0 vulnerabilities).
 - **Live Gemini smoke & Playwright E2E (local production build):** Verified `correct` (`Demonstrated Understanding`, `guidance: "gemini"`, `fallback: false`), `contextual_hint` (`guidance: "gemini"`, `fallback: false`), `unrelated` (`redirect`), `instruction_override` (`redirect`), Scenario 2 multi-turn (`hint` -> `Developing` with evidence-quoting Gemini summary), Scenario 4 (`Show solution`), `Start New Run`, and mobile drawer `inert`/focus behavior across `390×844`, `768×1024`, and `1440×900` viewports.
 
 ## Security and privacy

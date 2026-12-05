@@ -102,3 +102,10 @@ Isolated copy of commit `0ac55fe80d9c64f94300dba7488f53919c2d86cf` with `origin`
 - `CI=true npm run test:coverage`: 10 test files, 139/139 tests passed (`93.08%` stmts, `86.39%` branches, `98.75%` funcs, `95.78%` lines).
 - `npm run build`: passed (`next build --webpack`).
 - Live smoke & Playwright (`http://localhost:3098`): `correct` and `contextual_hint` returned `guidance: "gemini", fallback: false`; live Scenario 2 returned AI hint (`11.1 s`) and evidence-quoting `Developing` summary (`9.1 s`); mobile drawer `inert` and `390×844` / `768×1024` / `1440×900` zero-overflow verified with 0 page errors.
+
+# Hosted CI and clean-runner verification (thinkstep-enhanced) — 2026-12-05
+
+- **Hosted GitHub Actions (`apurvrai001-tech/thinkstep-enhanced`, Run `47506796095` on `fea7eab`):** Passed all steps (`npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm audit --audit-level=high`, Gitleaks).
+- **Clean temp clone verification (`/tmp/audit-enhanced-ci`):** `npm ci`, `npm run lint`, `npm run typecheck`, `npm run test:coverage` (10 files, 139/139 tests), `npm run build`, `npm audit --audit-level=high` (0 vulnerabilities), and Gitleaks (0 findings) all passed.
+- **Root-cause diagnosis of original `thinkstep` CI failure (Run `47499583252` on `0ac55fe`):** `npm ci` succeeded; `npm run lint` failed with 3 `react-hooks/set-state-in-effect` errors (`LessonWorkspace.tsx:276`, `Whiteboard.tsx:460`, `Whiteboard.tsx:517`), all resolved in `thinkstep-enhanced`.
+- **Original Vercel deployment check:** `https://vercel.com/apurvrai001-techs-projects/thinkstep/AAP9mNFM4KcdtPq2L122VxqMvMd2` completed, while `https://thinkstep-apurvrai001-techs-projects.vercel.app` returned `302` to `vercel.com/sso-api` (Vercel Deployment Protection active).
